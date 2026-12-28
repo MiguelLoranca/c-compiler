@@ -31,11 +31,23 @@ make lib
 sudo make install
 ```
 
-Copies the library to `/usr/local/lib` and the headers to `/usr/local/include`. These are searched by default on most Linux systems, so you compile with:
+Copies the library to `/usr/local/lib` and the headers to `/usr/local/include`. These are searched by default on most Linux systems, so no extra path flags are needed.
+
+#### Include and compile
+
+Now include the parser in any project, like any system library:
+
+```c
+#include <parser/parser.h>
+#include <parser/ast.h>
+```
 
 ```sh
 cc main.c -lparser -o demo
+./demo source.c
 ```
+
+A complete `main.c` is shown in [Using it in your own project](#using-it-in-your-own-project).
 
 ### Option 2: only for your user (no `sudo`)
 
@@ -44,11 +56,7 @@ make lib
 make install PREFIX=$HOME/.local
 ```
 
-Copies everything to `~/.local/lib` and `~/.local/include`. The compiler does not search there, so tell it where to look:
-
-```sh
-cc -I$HOME/.local/include main.c -L$HOME/.local/lib -lparser -o demo
-```
+Copies everything to `~/.local/lib` and `~/.local/include`. The compiler does not search there, so you pass `-I` and `-L` (see below).
 
 To drop `-I` and `-L`, add these lines to `~/.bashrc` or `~/.zshrc` and open a new terminal:
 
@@ -57,18 +65,44 @@ export C_INCLUDE_PATH="$HOME/.local/include${C_INCLUDE_PATH:+:$C_INCLUDE_PATH}"
 export LIBRARY_PATH="$HOME/.local/lib${LIBRARY_PATH:+:$LIBRARY_PATH}"
 ```
 
+#### Include and compile
+
+The `#include` lines are the same. Only the compile command changes:
+
+```c
+#include <parser/parser.h>
+#include <parser/ast.h>
+```
+
+```sh
+cc -I$HOME/.local/include main.c -L$HOME/.local/lib -lparser -o demo
+./demo source.c
+```
+
+A complete `main.c` is shown in [Using it in your own project](#using-it-in-your-own-project).
+
 ### Option 3: without installing
 
 ```sh
 make lib
 ```
 
-Then point the compiler at the cloned folder (here, `path/to/parser`):
+#### Include and compile
+
+Again the same `#include` lines, pointing the compiler at the cloned folder:
+
+```c
+#include <parser/parser.h>
+#include <parser/ast.h>
+```
 
 ```sh
 cc -Ipath/to/parser/include -Ipath/to/parser/lexer/include main.c \
    -Lpath/to/parser/build -lparser -o demo
+./demo source.c
 ```
+
+A complete `main.c` is shown in [Using it in your own project](#using-it-in-your-own-project).
 
 ### Uninstall
 
@@ -408,4 +442,4 @@ lexer/            lexer sub-project (builds liblexer.a)
 tests/            parser tests
 app.c             entry point
 grammar.txt       grammar notes
-`````````
+`````````````````
