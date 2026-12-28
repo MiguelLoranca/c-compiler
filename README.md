@@ -81,6 +81,17 @@ cc -I$HOME/.local/include main.c -L$HOME/.local/lib -lparser -o demo
 
 A complete `main.c` is shown in [Using it in your own project](#using-it-in-your-own-project).
 
+#### Editor setup (compile_flags.txt)
+
+If your editor uses `clangd` and reports `'parser/parser.h' file not found`, create `compile_flags.txt` next to `main.c`:
+
+```
+-std=c11
+-I/home/you/.local/include
+```
+
+Replace `you` with your username. `clangd` does not expand `$HOME` or `~` in this file. Then restart the language server or reopen the editor.
+
 ### Option 3: without installing
 
 ```sh
@@ -442,4 +453,4 @@ lexer/            lexer sub-project (builds liblexer.a)
 tests/            parser tests
 app.c             entry point
 grammar.txt       grammar notes
-`````````````````
+`````````
