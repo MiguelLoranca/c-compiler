@@ -79,6 +79,100 @@ sudo make uninstall                    # option 1
 make uninstall PREFIX=$HOME/.local     # option 2
 ```
 
+## Using it in your own project
+
+No installation is needed. Clone the parser inside your project:
+
+```
+my-project/
+├── main.c
+├── Makefile
+├── compile_flags.txt
+└── parser/            <- the cloned repository
+```
+
+```sh
+git clone https://github.com/MiguelLoranca/parser.git
+make -C parser lib
+```
+
+### main.c
+
+```c
+#include <parser/parser.h>
+#include <parser/ast.h>
+
+#include <stdio.h>
+
+int main(int argc, char **argv)
+{
+    if (argc != 2) {
+        fprintf(stderr, "usage: %s <file>\n", argv[0]);
+        return 1;
+    }
+
+    Parser p;
+    if (Parser_init(&p, argv[1]) != 0) {
+        return 1;
+    }
+
+    AST *ast = AST_parse(&p);
+    Parser_deinit(&p);
+    if (!ast) {
+        return 1;
+    }
+
+    AST_print(ast, stdout);
+    AST_deinit(&ast);
+
+    return 0;
+}
+```
+
+### Makefile
+
+The indented lines must start with a **Tab**, not spaces.
+
+```make
+CC     = cc
+CFLAGS = -std=c11 -Wall -Wextra
+
+PARSER = parser
+INC    = -I$(PARSER)/include -I$(PARSER)/lexer/include
+LIB    = $(PARSER)/build/libparser.a
+
+demo: main.c $(LIB)
+	$(CC) $(CFLAGS) $(INC) main.c $(LIB) -o $@
+
+$(LIB):
+	$(MAKE) -C $(PARSER) lib
+
+run: demo
+	./demo $(FILE)
+
+clean:
+	rm -f demo
+
+.PHONY: run clean
+```
+
+```sh
+make
+make run FILE=source.c
+```
+
+### compile_flags.txt
+
+Editors that use `clangd` (Neovim, VS Code with the clangd extension) do not read the Makefile. Without this file they report `'parser/parser.h' file not found` and give no completions.
+
+```
+-std=c11
+-Iparser/include
+-Iparser/lexer/include
+```
+
+After creating it, restart the language server (`:LspRestart` in Neovim) or reopen the editor.
+
 ## Running the parser
 
 ```sh
