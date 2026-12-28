@@ -20,7 +20,64 @@ cd parser
 make
 ```
 
-This builds the lexer library (`lexer/build/liblexer.a`) and then the parser (`build/parser`). There is no system-wide install step; the program runs from the project folder.
+This builds the program (`build/parser`) and the library (`build/libparser.a`, which includes the lexer). Use `make lib` to build only the library.
+
+To use the parser in your own project, pick **one** of the options below.
+
+### Option 1: system-wide (recommended)
+
+```sh
+make lib
+sudo make install
+```
+
+Copies the library to `/usr/local/lib` and the headers to `/usr/local/include`. These are searched by default on most Linux systems, so you compile with:
+
+```sh
+cc main.c -lparser -o demo
+```
+
+### Option 2: only for your user (no `sudo`)
+
+```sh
+make lib
+make install PREFIX=$HOME/.local
+```
+
+Copies everything to `~/.local/lib` and `~/.local/include`. The compiler does not search there, so tell it where to look:
+
+```sh
+cc -I$HOME/.local/include main.c -L$HOME/.local/lib -lparser -o demo
+```
+
+To drop `-I` and `-L`, add these lines to `~/.bashrc` or `~/.zshrc` and open a new terminal:
+
+```sh
+export C_INCLUDE_PATH="$HOME/.local/include${C_INCLUDE_PATH:+:$C_INCLUDE_PATH}"
+export LIBRARY_PATH="$HOME/.local/lib${LIBRARY_PATH:+:$LIBRARY_PATH}"
+```
+
+### Option 3: without installing
+
+```sh
+make lib
+```
+
+Then point the compiler at the cloned folder (here, `path/to/parser`):
+
+```sh
+cc -Ipath/to/parser/include -Ipath/to/parser/lexer/include main.c \
+   -Lpath/to/parser/build -lparser -o demo
+```
+
+### Uninstall
+
+Use the same `PREFIX` you installed with:
+
+```sh
+sudo make uninstall                    # option 1
+make uninstall PREFIX=$HOME/.local     # option 2
+```
 
 ## Running the parser
 
@@ -257,4 +314,4 @@ lexer/            lexer sub-project (builds liblexer.a)
 tests/            parser tests
 app.c             entry point
 grammar.txt       grammar notes
-`````
+`````````
