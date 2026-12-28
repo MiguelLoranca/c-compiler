@@ -72,7 +72,7 @@
 #define VEC_DEFINE(T, Name)                                                      \
     /* The vector itself: data is NULL while cap is 0. */                        \
     typedef struct Name {                                                        \
-        T *data; /* heap buffer holding the elements */                          \
+        T *data;    /* heap buffer holding the elements */                       \
         size_t len; /* number of elements currently stored */                    \
         size_t cap; /* number of elements the buffer can hold */                 \
     } Name;                                                                      \
