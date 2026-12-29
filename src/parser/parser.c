@@ -1,10 +1,11 @@
 #include "parser/parser.h"
 #include "lexer/lexer.h"
+#include "error_list.h"
 
 #include <stdio.h>
 #include <stdbool.h>
 
-int Parser_init(Parser *p, const char *src_path)
+int Parser_init(Parser *p, const char *src_path, ErrorList *errors)
 {
     Lexer *l = lexer_lex(src_path);
     if (!l) {
@@ -19,7 +20,8 @@ int Parser_init(Parser *p, const char *src_path)
     // The arena must be initialized by the AST
     p->a = NULL;
 
-    p->errors = NULL;
+    // Borrowed pointer to the error list, which must be initialized and freed by the caller
+    p->errors = errors;
 
     return 0;
 }
@@ -34,6 +36,7 @@ void Parser_deinit(Parser *p)
     p->tokens = NULL;
     p->tok_pos = 0;
     p->a = NULL;
+    p->errors = NULL;
 }
 
 const Token *Parser_peek_ahead(const Parser *p, size_t n)
