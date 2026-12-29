@@ -239,7 +239,7 @@ typedef struct {
 /**
  * @brief Parses the parser's tokens into a new AST.
  *
- * Errors found in the source are reported on stderr.
+ * Errors found in the source are added to the parser's error list.
  *
  * @param p Initialized parser.
  * @return The new AST, to be freed with AST_deinit(), or NULL on failure.

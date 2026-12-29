@@ -89,7 +89,6 @@ bool int_from_token(const Token *t, int *out)
     char *end = NULL;
     long v = strtol(t->lexeme, &end, 10);
     if (errno == ERANGE || v > INT_MAX || v < INT_MIN || *end != '\0') {
-        fprintf(stderr, "[ %d:%d ] invalid integer literal\n", t->line, t->col);
         return false;
     }
 
@@ -103,7 +102,6 @@ bool long_from_token(const Token *t, long *out)
     char *end = NULL;
     long v = strtol(t->lexeme, &end, 10);
     if (errno == ERANGE || *end != '\0') {
-        fprintf(stderr, "[ %d:%d ] invalid integer literal\n", t->line, t->col);
         return false;
     }
 
@@ -121,8 +119,6 @@ bool float_from_token(const Token *t, double *out)
         end++;
     }
     if (!ok || *end != '\0') {
-        fprintf(stderr, "[ %d:%d ] invalid floating literal\n", t->line,
-                t->col);
         return false;
     }
 

@@ -1,4 +1,4 @@
-#include "error_list.h"
+#include "utils/error_list.h"
 
 #include <stdarg.h>
 #include <stdlib.h>
@@ -76,8 +76,12 @@ void ErrorList_print(const ErrorList *list, const char *filename, FILE *out)
 {
     for (size_t i = 0; i < list->len; i++) {
         const Error *e = &list->items[i];
-        fprintf(out, "%s:%d:%d: error: %s\n", filename, e->line, e->col,
-                e->msg);
+        if (e->line > 0) {
+            fprintf(out, "%s:%d:%d: error: %s\n", filename, e->line, e->col,
+                    e->msg);
+        } else { /* no source position */
+            fprintf(out, "%s: error: %s\n", filename, e->msg);
+        }
     }
     if (list->dropped > 0) {
         fprintf(out, "%s: %zu error(s) not stored (out of memory)\n", filename,

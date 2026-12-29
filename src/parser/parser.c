@@ -1,15 +1,52 @@
 #include "parser/parser.h"
 #include "lexer/lexer.h"
-#include "error_list.h"
+#include "utils/error_list.h"
 
 #include <stdio.h>
 #include <stdbool.h>
+
+/* readable name of a token type, for error messages */
+static const char *token_name(TokenType type)
+{
+    switch (type) {
+    case TOK_IDENTIFIER:
+        return "an identifier";
+    case TOK_INTEGER:
+        return "an integer";
+    case TOK_LPAREN:
+        return "'('";
+    case TOK_RPAREN:
+        return "')'";
+    case TOK_LBRACE:
+        return "'{'";
+    case TOK_RBRACE:
+        return "'}'";
+    case TOK_LBRACKET:
+        return "'['";
+    case TOK_RBRACKET:
+        return "']'";
+    case TOK_SEMICOLON:
+        return "';'";
+    case TOK_KW_IF:
+        return "'if'";
+    case TOK_KW_FOR:
+        return "'for'";
+    case TOK_KW_WHILE:
+        return "'while'";
+    case TOK_KW_DO:
+        return "'do'";
+    case TOK_KW_RETURN:
+        return "'return'";
+    default:
+        return "a different token";
+    }
+}
 
 int Parser_init(Parser *p, const char *src_path, ErrorList *errors)
 {
     Lexer *l = lexer_lex(src_path);
     if (!l) {
-        fprintf(stderr, "Could not open or tokenize %s\n", src_path);
+        ErrorList_add(errors, 0, 0, "could not open or tokenize the file");
         return 1;
     }
 
@@ -81,13 +118,13 @@ const Token *Parser_expect(Parser *p, TokenType type)
     }
 
     const Token *t = Parser_peek(p);
-    if (!t) {
-        fprintf(stderr, "parse error at [ %d:%d ] unexpected token\n", -1, -1);
-        return NULL;
+    if (!t || t->type == TOK_EOF) {
+        ErrorList_add(p->errors, t ? t->line : -1, t ? t->col : -1,
+                      "expected %s, found end of file", token_name(type));
+    } else {
+        ErrorList_add(p->errors, t->line, t->col, "expected %s, found '%s'",
+                      token_name(type), t->lexeme);
     }
-
-    fprintf(stderr, "parse error at [ %d:%d ] unexpected token\n", t->line,
-            t->col);
 
     return NULL;
 }

@@ -62,7 +62,6 @@ typedef struct {
 #else
 #define PRINTF_LIKE(fmt, args)
 #endif
-/** @endcond */
 
 /**
  * @brief Sets up an empty list. Does not allocate.
@@ -93,7 +92,7 @@ void ErrorList_deinit(ErrorList *list);
  * @param line Source line of the error.
  * @param col  Source column of the error.
  * @param fmt  printf-style format string. Never pass source text here;
- *             use '"%s"'h and pass it as an argument.
+ *             use `"%s"` and pass it as an argument.
  * @param ...  Arguments for @p fmt.
  */
 void ErrorList_add(ErrorList *list, int line, int col, const char *fmt, ...)
@@ -110,7 +109,8 @@ int ErrorList_has_errors(const ErrorList *list);
 /**
  * @brief Writes every error as `filename:line:col: error: message`.
  *
- * Adds a final line with the dropped count if it is not zero.
+ * The position is left out when line is 0 or less. Adds a final line
+ * with the dropped count if it is not zero.
  *
  * @param[in] list     Initialized list.
  * @param[in] filename Name shown before each error.
