@@ -19,6 +19,8 @@ int Parser_init(Parser *p, const char *src_path)
     // The arena must be initialized by the AST
     p->a = NULL;
 
+    p->errors = NULL;
+
     return 0;
 }
 

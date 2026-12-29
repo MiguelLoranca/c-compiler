@@ -9,6 +9,7 @@
 #include "lexer/lexer.h"
 
 #include "utils/arena.h"
+#include "utils/error_list.h"
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -22,6 +23,9 @@ typedef struct {
 
     /** Borrowed pointer to the AST's arena, set by AST_parse(). */
     Arena *a;
+
+    /** List of errors encountered during parsing. */
+    ErrorList *errors;
 } Parser;
 
 /**
