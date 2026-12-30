@@ -4,6 +4,7 @@
  */
 #include "parser/ast.h"
 #include "parser/parser.h"
+#include "parser/../utils/error_list.h"
 #include "test.h"
 
 #include <stdarg.h>
@@ -185,11 +186,15 @@ static AST *parse(const char *src)
     fputs(src, f);
     fclose(f);
 
+    ErrorList e;
+    ErrorList_init(&e);
+
     Parser p;
-    if (Parser_init(&p, INPUT_PATH) != 0) {
+    if (Parser_init(&p, INPUT_PATH, &e) != 0) {
         return NULL;
     }
     AST *ast = AST_parse(&p);
+    ErrorList_deinit(&e);
     Parser_deinit(&p);
     return ast;
 }

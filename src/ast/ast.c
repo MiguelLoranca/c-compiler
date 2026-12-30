@@ -33,6 +33,67 @@ static ASTNode *ASTNode_parse_binary(Parser *p);
 static ASTNode *ASTNode_parse_unary(Parser *p);
 static ASTNode *ASTNode_parse_primary(Parser *p);
 
+/* reports msg at t, or with no position if there is no token */
+static void error_at(Parser *p, const Token *t, const char *msg)
+{
+    int line = -1;
+    int col = -1;
+    if (t) {
+        line = t->line;
+        col = t->col;
+    }
+
+    ErrorList_add(p->errors, line, col, "%s", msg);
+}
+
+/*
+ * Skips the statement or declaration that starts at token 'start' and failed
+ * to parse, so parsing can continue after it. It stops:
+ *   - after a ';' outside braces
+ *   - after the '}' that closes a brace opened while skipping
+ *   - before the '}' that closes the enclosing block (in_block)
+ * A stray '}' at top level is consumed. It always moves forward.
+ */
+static void synchronize(Parser *p, size_t start, bool in_block)
+{
+    p->tok_pos = start;
+
+    /* only a 'for' header has ';' inside parentheses */
+    bool in_for = Parser_check(p, TOK_KW_FOR);
+    size_t braces = 0;
+    size_t parens = 0;
+
+    while (Parser_peek(p) && !Parser_check(p, TOK_EOF)) {
+        if (braces == 0 && in_block && Parser_check(p, TOK_RBRACE)) {
+            return;
+        }
+
+        const Token *t = Parser_advance(p);
+        bool done = false;
+
+        if (t->type == TOK_LBRACE) {
+            braces++;
+            parens = 0;
+        } else if (t->type == TOK_RBRACE) {
+            if (braces > 0) {
+                braces--;
+            }
+            done = braces == 0;
+        } else if (t->type == TOK_LPAREN && in_for) {
+            parens++;
+        } else if (t->type == TOK_RPAREN && parens > 0) {
+            parens--;
+        } else if (t->type == TOK_SEMICOLON) {
+            done = braces == 0 && parens == 0;
+        }
+
+        /* an 'else' belongs to the statement being skipped */
+        if (done && !Parser_check(p, TOK_KW_ELSE)) {
+            return;
+        }
+    }
+}
+
 static ASTNode *ASTNode_new(Parser *p, NodeKind kind, const Token *t)
 {
     if (!p || !t) {
@@ -65,8 +126,9 @@ static ASTNode *ASTNode_parse_param(Parser *p)
 
     DataType type;
     if (!parse_type(p, &type) || type.base == TYPE_VOID) {
-        fprintf(stderr, "[ %d:%d ] expected a type in a parameter list\n",
-                tok->line, tok->col);
+        ErrorList_add(
+            p->errors, tok->line, tok->col,
+            "expected a parameter type (void is only allowed on its own)");
         return NULL;
     }
 
@@ -171,6 +233,16 @@ static ASTNode *ASTNode_parse_program(Parser *p)
             break;
         }
 
+        size_t start_pos = p->tok_pos;
+        size_t n_errors = p->errors->len;
+
+        DataType unused;
+        if (scan_type(p, 0, &unused) == 0) {
+            error_at(p, cur, "expected a declaration or function");
+            synchronize(p, start_pos, false);
+            continue;
+        }
+
         ASTNode *item = NULL;
         if (is_function_start(p)) {
             item = ASTNode_parse_function(p);
@@ -178,7 +250,15 @@ static ASTNode *ASTNode_parse_program(Parser *p)
             item = ASTNode_parse_declaration(p);
         }
 
-        if (!item || !ASTNodeVec_push(&v, item)) {
+        if (!item) {
+            if (p->errors->len == n_errors) {
+                goto fail; /* nothing reported: out of memory */
+            }
+            synchronize(p, start_pos, false);
+            continue;
+        }
+
+        if (!ASTNodeVec_push(&v, item)) {
             goto fail;
         }
     }
@@ -222,8 +302,8 @@ static ASTNode *ASTNode_parse_function(Parser *p)
 
     DataType ret_type;
     if (!parse_type(p, &ret_type)) {
-        fprintf(stderr, "[ %d:%d ] expected a declaration or function\n",
-                t->line, t->col);
+        ErrorList_add(p->errors, t->line, t->col,
+                      "expected a type to start a function");
         return NULL;
     }
 
@@ -283,8 +363,9 @@ static ASTNode *ASTNode_parse_declaration(Parser *p)
 
     DataType type;
     if (!parse_type(p, &type) || type.base == TYPE_VOID) {
-        fprintf(stderr, "[ %d:%d ] expected a declaration or function\n",
-                kw->line, kw->col);
+        ErrorList_add(
+            p->errors, kw->line, kw->col,
+            "expected a variable type (void variables are not allowed)");
         return NULL;
     }
 
@@ -319,12 +400,15 @@ static ASTNode *ASTNode_parse_declaration(Parser *p)
 
         int len;
         if (!int_from_token(len_tok, &len)) {
+            ErrorList_add(p->errors, len_tok->line, len_tok->col,
+                          "invalid or out of range array size '%s'",
+                          len_tok->lexeme);
             return NULL;
         }
 
         if (len <= 0) {
-            fprintf(stderr, "[ %d:%d ] array size must be positive\n",
-                    len_tok->line, len_tok->col);
+            ErrorList_add(p->errors, len_tok->line, len_tok->col,
+                          "array size must be greater than zero, got %d", len);
             return NULL;
         }
 
@@ -400,8 +484,12 @@ static ASTNode *ASTNode_parse_jump(Parser *p, NodeKind kind)
     }
 
     if (p->loop_depth == 0) {
-        fprintf(stderr, "[ %d:%d ] %s outside of a loop\n", kw->line, kw->col,
-                kind == NODE_BREAK ? "break" : "continue");
+        const char *name = "continue";
+        if (kind == NODE_BREAK) {
+            name = "break";
+        }
+        ErrorList_add(p->errors, kw->line, kw->col,
+                      "'%s' is only allowed inside a loop", name);
         return NULL;
     }
 
@@ -667,14 +755,17 @@ static ASTNode *ASTNode_parse_block(Parser *p)
     for (;;) {
         const Token *t = Parser_peek(p);
         if (!t || t->type == TOK_EOF) {
-            fprintf(stderr, "[ %d:%d ] unterminated block, expected }\n",
-                    open->line, open->col);
+            ErrorList_add(p->errors, open->line, open->col,
+                          "this '{' is never closed, expected '}'");
             goto fail;
         }
 
         if (t->type == TOK_RBRACE) {
             break;
         }
+
+        size_t start_pos = p->tok_pos;
+        size_t n_errors = p->errors->len;
 
         DataType unused;
         ASTNode *item = NULL;
@@ -685,7 +776,15 @@ static ASTNode *ASTNode_parse_block(Parser *p)
             item = ASTNode_parse_statement(p);
         }
 
-        if (!item || !ASTNodeVec_push(&v, item)) {
+        if (!item) {
+            if (p->errors->len == n_errors) {
+                goto fail; /* nothing reported: out of memory */
+            }
+            synchronize(p, start_pos, true);
+            continue;
+        }
+
+        if (!ASTNodeVec_push(&v, item)) {
             goto fail;
         }
     }
@@ -774,8 +873,9 @@ static ASTNode *ASTNode_parse_expr(Parser *p)
     }
 
     if (!is_node_left_val(lhs)) {
-        fprintf(stderr, "[ %d:%d ] left side of assignment is not assignable\n",
-                lhs->line, lhs->col);
+        ErrorList_add(
+            p->errors, lhs->line, lhs->col,
+            "left side of assignment must be a variable or array element");
         return NULL;
     }
     Parser_advance(p);
@@ -889,8 +989,8 @@ static ASTNode *ASTNode_parse_unary(Parser *p)
         }
 
         if (!is_node_left_val(primary)) {
-            fprintf(stderr, "[ %d:%d ] operand of ++/-- is not assignable\n",
-                    op->line, op->col);
+            ErrorList_add(p->errors, op->line, op->col,
+                          "'%s' needs a variable or array element", op->lexeme);
             return NULL;
         }
 
@@ -959,7 +1059,8 @@ static ASTNode *ASTNode_parse_primary(Parser *p)
 
     const Token *t = Parser_peek(p);
     if (!t) {
-        fprintf(stderr, "parse error: unexpected end of input\n");
+        ErrorList_add(p->errors, -1, -1,
+                      "unexpected end of input, expected an expression");
         return NULL;
     }
 
@@ -968,6 +1069,9 @@ static ASTNode *ASTNode_parse_primary(Parser *p)
 
         long lit;
         if (!long_from_token(t, &lit)) {
+            ErrorList_add(p->errors, t->line, t->col,
+                          "invalid or out of range integer literal '%s'",
+                          t->lexeme);
             return NULL;
         }
 
@@ -985,6 +1089,9 @@ static ASTNode *ASTNode_parse_primary(Parser *p)
 
         double lit;
         if (!float_from_token(t, &lit)) {
+            ErrorList_add(p->errors, t->line, t->col,
+                          "invalid or out of range floating-point literal '%s'",
+                          t->lexeme);
             return NULL;
         }
 
@@ -1006,7 +1113,11 @@ static ASTNode *ASTNode_parse_primary(Parser *p)
         }
 
         // works whether or not the lexeme keeps the quotes (no escapes yet)
-        node->data.c_lit = t->lexeme[0] == '\'' ? t->lexeme[1] : t->lexeme[0];
+        if (t->lexeme[0] == '\'') {
+            node->data.c_lit = t->lexeme[1];
+        } else {
+            node->data.c_lit = t->lexeme[0];
+        }
         return node;
     }
 
@@ -1084,8 +1195,12 @@ static ASTNode *ASTNode_parse_primary(Parser *p)
         return id;
     }
 
-    fprintf(stderr, "[ %d:%d ] Unexpected token in expression\n", t->line,
-            t->col);
+    const char *found = t->lexeme;
+    if (t->type == TOK_EOF) {
+        found = "end of file";
+    }
+    ErrorList_add(p->errors, t->line, t->col,
+                  "expected an expression, found '%s'", found);
     return NULL;
 }
 
@@ -1104,16 +1219,26 @@ AST *AST_parse(Parser *p)
     p->a = &ast->ast_arena;
     p->loop_depth = 0;
 
+    size_t n_errors = p->errors->len;
+
     ast->root = ASTNode_parse_program(p);
     if (!ast->root) {
+        if (!ErrorList_has_errors(p->errors)) {
+            error_at(p, Parser_peek(p),
+                     "could not build the AST (empty input or out of memory)");
+        }
         AST_deinit(&ast);
         return NULL;
     }
 
     if (!Parser_check(p, TOK_EOF)) {
-        const Token *t = Parser_peek(p);
-        fprintf(stderr, "[ %d:%d ] unexpected token after end of input\n",
-                t ? t->line : -1, t ? t->col : -1);
+        error_at(p, Parser_peek(p), "unexpected token after end of input");
+        AST_deinit(&ast);
+        return NULL;
+    }
+
+    /* recovery builds a partial tree, which must not reach later stages */
+    if (p->errors->len > n_errors) {
         AST_deinit(&ast);
         return NULL;
     }

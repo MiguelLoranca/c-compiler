@@ -2,6 +2,7 @@
 
 #include "parser/parser.h"
 #include "parser/ast.h"
+#include "utils/error_list.h"
 
 #include <lexer/token_arr.h>
 #include <stdio.h>
@@ -12,23 +13,30 @@ static const char *resolve_path(const int argc, char **argv);
 int main(int argc, char **argv)
 {
     const char *src_path = resolve_path(argc, argv);
+    int status = EXIT_FAILURE;
+
+    ErrorList errors;
+    ErrorList_init(&errors);
 
     Parser p;
-    if (Parser_init(&p, src_path) != 0) {
-        return 1;
+    if (Parser_init(&p, src_path, &errors) != 0) {
+        goto cleanup;
     }
 
     AST *ast = AST_parse(&p);
     Parser_deinit(&p);
     if (!ast) {
-        return 1;
+        goto cleanup;
     }
 
     AST_print(ast, stdout);
+    status = EXIT_SUCCESS;
 
+cleanup:
+    ErrorList_print(&errors, src_path, stderr);
     AST_deinit(&ast);
-
-    return 0;
+    ErrorList_deinit(&errors);
+    return status;
 }
 
 static const char *resolve_path(const int argc, char **argv)
