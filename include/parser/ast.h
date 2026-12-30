@@ -199,6 +199,9 @@ typedef struct {
 
 /** @brief A node of the syntax tree. */
 struct ASTNode {
+    // TODO: may need to add a variable type
+    // for the symbol table
+    // DataType var_type;
     NodeKind kind; /**< Node kind. */
     int line;      /**< Source line. */
     int col;       /**< Source column. */

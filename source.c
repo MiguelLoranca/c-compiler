@@ -5,5 +5,6 @@ int fn(int a[], int n)
 
 int main(void)
 {
+    int x;
     return 0;
 }

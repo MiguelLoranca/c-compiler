@@ -146,31 +146,43 @@ make -C parser lib
 ```c
 #include <parser/parser.h>
 #include <parser/ast.h>
+#include <utils/error_list.h>
 
 #include <stdio.h>
+#include <stdlib.h>
 
 int main(int argc, char **argv)
 {
     if (argc != 2) {
         fprintf(stderr, "usage: %s <file>\n", argv[0]);
-        return 1;
+        return EXIT_FAILURE;
     }
 
+    int status = EXIT_FAILURE;
+    AST *ast = NULL;
     Parser p;
-    if (Parser_init(&p, argv[1]) != 0) {
-        return 1;
+
+    ErrorList errors;
+    ErrorList_init(&errors);
+
+    if (Parser_init(&p, argv[1], &errors) != 0) {
+        goto cleanup;
     }
 
-    AST *ast = AST_parse(&p);
+    ast = AST_parse(&p);
     Parser_deinit(&p);
     if (!ast) {
-        return 1;
+        goto cleanup;
     }
 
     AST_print(ast, stdout);
-    AST_deinit(&ast);
+    status = EXIT_SUCCESS;
 
-    return 0;
+cleanup:
+    ErrorList_print(&errors, argv[1], stderr);
+    AST_deinit(&ast);
+    ErrorList_deinit(&errors);
+    return status;
 }
 ```
 
@@ -224,8 +236,6 @@ After creating it, restart the language server (`:LspRestart` in Neovim) or reop
 make run                  # builds if needed, then parses source.c
 ./build/parser file.c     # parses another file
 ```
-
-The program prints the token list first, then the AST.
 
 ### Tests
 
@@ -346,15 +356,13 @@ Array parameters such as `int a[]` are accepted, but the AST does not record tha
 
 ## Using the API
 
-`app.c` shows the whole flow: it initializes the parser (which runs the lexer), prints the tokens, builds the AST, prints it and frees it. The parser can be released before the AST is used, because the tree keeps its own copies of the strings in its arena.
+`app.c` shows the whole flow: it creates an ErrorList, initializes the parser, builds the AST and prints it. Syntax errors are collected and printed together as file:line:col: error: message. The caller owns the list and frees it with ErrorList_deinit
 
 ```c
-#include <lexer/lexer.h>
-
 #include "parser/parser.h"
 #include "parser/ast.h"
+#include "utils/error_list.h"
 
-#include <lexer/token_arr.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -363,25 +371,31 @@ static const char *resolve_path(const int argc, char **argv);
 int main(int argc, char **argv)
 {
     const char *src_path = resolve_path(argc, argv);
-
+    int status = EXIT_FAILURE;
+    AST *ast = NULL;
     Parser p;
-    if (Parser_init(&p, src_path) != 0) {
-        return 1;
+
+    ErrorList errors;
+    ErrorList_init(&errors);
+
+    if (Parser_init(&p, src_path, &errors) != 0) {
+        goto cleanup;
     }
 
-    (void)token_arr_println(lexer_tokens(p.lexer));
-
-    AST *ast = AST_parse(&p);
+    ast = AST_parse(&p);
     Parser_deinit(&p);
     if (!ast) {
-        return 1;
+        goto cleanup;
     }
 
     AST_print(ast, stdout);
+    status = EXIT_SUCCESS;
 
+cleanup:
+    ErrorList_print(&errors, src_path, stderr);
     AST_deinit(&ast);
-
-    return 0;
+    ErrorList_deinit(&errors);
+    return status;
 }
 
 static const char *resolve_path(const int argc, char **argv)
@@ -445,10 +459,10 @@ Program  @1:1
 
 ```
 include/parser/   public headers: parser.h, ast.h
-include/utils/    arena.h, genccontainer_vector.h
+include/utils/    arena.h, genccontainer_vector.h, error_list.h
 src/parser/       parser.c, parser_internal.c/h, token_convert.c/h
 src/ast/          ast.c, ast_print.c
-src/utils/        arena.c
+src/utils/        arena.c, error_list.c
 lexer/            lexer sub-project (builds liblexer.a)
 tests/            parser tests
 app.c             entry point
