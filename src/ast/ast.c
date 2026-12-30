@@ -46,6 +46,54 @@ static void error_at(Parser *p, const Token *t, const char *msg)
     ErrorList_add(p->errors, line, col, "%s", msg);
 }
 
+/*
+ * Skips the statement or declaration that starts at token 'start' and failed
+ * to parse, so parsing can continue after it. It stops:
+ *   - after a ';' outside braces
+ *   - after the '}' that closes a brace opened while skipping
+ *   - before the '}' that closes the enclosing block (in_block)
+ * A stray '}' at top level is consumed. It always moves forward.
+ */
+static void synchronize(Parser *p, size_t start, bool in_block)
+{
+    p->tok_pos = start;
+
+    /* only a 'for' header has ';' inside parentheses */
+    bool in_for = Parser_check(p, TOK_KW_FOR);
+    size_t braces = 0;
+    size_t parens = 0;
+
+    while (Parser_peek(p) && !Parser_check(p, TOK_EOF)) {
+        if (braces == 0 && in_block && Parser_check(p, TOK_RBRACE)) {
+            return;
+        }
+
+        const Token *t = Parser_advance(p);
+        bool done = false;
+
+        if (t->type == TOK_LBRACE) {
+            braces++;
+            parens = 0;
+        } else if (t->type == TOK_RBRACE) {
+            if (braces > 0) {
+                braces--;
+            }
+            done = braces == 0;
+        } else if (t->type == TOK_LPAREN && in_for) {
+            parens++;
+        } else if (t->type == TOK_RPAREN && parens > 0) {
+            parens--;
+        } else if (t->type == TOK_SEMICOLON) {
+            done = braces == 0 && parens == 0;
+        }
+
+        /* an 'else' belongs to the statement being skipped */
+        if (done && !Parser_check(p, TOK_KW_ELSE)) {
+            return;
+        }
+    }
+}
+
 static ASTNode *ASTNode_new(Parser *p, NodeKind kind, const Token *t)
 {
     if (!p || !t) {
@@ -185,6 +233,16 @@ static ASTNode *ASTNode_parse_program(Parser *p)
             break;
         }
 
+        size_t start_pos = p->tok_pos;
+        size_t n_errors = p->errors->len;
+
+        DataType unused;
+        if (scan_type(p, 0, &unused) == 0) {
+            error_at(p, cur, "expected a declaration or function");
+            synchronize(p, start_pos, false);
+            continue;
+        }
+
         ASTNode *item = NULL;
         if (is_function_start(p)) {
             item = ASTNode_parse_function(p);
@@ -192,7 +250,15 @@ static ASTNode *ASTNode_parse_program(Parser *p)
             item = ASTNode_parse_declaration(p);
         }
 
-        if (!item || !ASTNodeVec_push(&v, item)) {
+        if (!item) {
+            if (p->errors->len == n_errors) {
+                goto fail; /* nothing reported: out of memory */
+            }
+            synchronize(p, start_pos, false);
+            continue;
+        }
+
+        if (!ASTNodeVec_push(&v, item)) {
             goto fail;
         }
     }
@@ -698,6 +764,9 @@ static ASTNode *ASTNode_parse_block(Parser *p)
             break;
         }
 
+        size_t start_pos = p->tok_pos;
+        size_t n_errors = p->errors->len;
+
         DataType unused;
         ASTNode *item = NULL;
 
@@ -707,7 +776,15 @@ static ASTNode *ASTNode_parse_block(Parser *p)
             item = ASTNode_parse_statement(p);
         }
 
-        if (!item || !ASTNodeVec_push(&v, item)) {
+        if (!item) {
+            if (p->errors->len == n_errors) {
+                goto fail; /* nothing reported: out of memory */
+            }
+            synchronize(p, start_pos, true);
+            continue;
+        }
+
+        if (!ASTNodeVec_push(&v, item)) {
             goto fail;
         }
     }
@@ -1142,6 +1219,8 @@ AST *AST_parse(Parser *p)
     p->a = &ast->ast_arena;
     p->loop_depth = 0;
 
+    size_t n_errors = p->errors->len;
+
     ast->root = ASTNode_parse_program(p);
     if (!ast->root) {
         if (!ErrorList_has_errors(p->errors)) {
@@ -1154,6 +1233,12 @@ AST *AST_parse(Parser *p)
 
     if (!Parser_check(p, TOK_EOF)) {
         error_at(p, Parser_peek(p), "unexpected token after end of input");
+        AST_deinit(&ast);
+        return NULL;
+    }
+
+    /* recovery builds a partial tree, which must not reach later stages */
+    if (p->errors->len > n_errors) {
         AST_deinit(&ast);
         return NULL;
     }
