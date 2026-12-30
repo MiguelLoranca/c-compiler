@@ -10,9 +10,14 @@ void ErrorList_init(ErrorList *list)
 
 void ErrorList_deinit(ErrorList *list)
 {
+    if (!list) {
+        return;
+    }
+
     for (size_t i = 0; i < list->len; i++) {
         free(list->items[i].msg);
     }
+
     free(list->items);
     ErrorList_init(list);
 }

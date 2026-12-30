@@ -50,6 +50,10 @@ static void error_at(Parser *p, const Token *t, const char *msg)
  * When a statement of declaration fail, synchronize goes back to where it
  * started and skips the whole thing.
  *
+ * @param p        Pointer to Paresr
+ * @param start    Token position where the broken statement began
+ * @param in_block true inside { ... }, false at the top level of the file
+ *
  * Skips the statement or declaration that starts at token 'start' and failed
  * to parse, so parsing can continue after it. It stops:
  *   - after a ';' outside braces
@@ -63,11 +67,11 @@ static void synchronize(Parser *p, size_t start, bool in_block)
 
     /* only a 'for' header has ';' inside parentheses */
     bool in_for = Parser_check(p, TOK_KW_FOR);
-    size_t braces = 0;
-    size_t parens = 0;
+    size_t open_braces = 0;
+    size_t open_parens = 0;
 
     while (Parser_peek(p) && !Parser_check(p, TOK_EOF)) {
-        if (braces == 0 && in_block && Parser_check(p, TOK_RBRACE)) {
+        if (open_braces == 0 && in_block && Parser_check(p, TOK_RBRACE)) {
             return;
         }
 
@@ -75,19 +79,19 @@ static void synchronize(Parser *p, size_t start, bool in_block)
         bool done = false;
 
         if (t->type == TOK_LBRACE) {
-            braces++;
-            parens = 0;
+            open_braces++;
+            open_parens = 0;
         } else if (t->type == TOK_RBRACE) {
-            if (braces > 0) {
-                braces--;
+            if (open_braces > 0) {
+                open_braces--;
             }
-            done = braces == 0;
+            done = open_braces == 0;
         } else if (t->type == TOK_LPAREN && in_for) {
-            parens++;
-        } else if (t->type == TOK_RPAREN && parens > 0) {
-            parens--;
+            open_parens++;
+        } else if (t->type == TOK_RPAREN && open_parens > 0) {
+            open_parens--;
         } else if (t->type == TOK_SEMICOLON) {
-            done = braces == 0 && parens == 0;
+            done = open_braces == 0 && open_parens == 0;
         }
 
         /* an 'else' belongs to the statement being skipped */
