@@ -16,10 +16,10 @@
 
 /** @brief State of the recursive-descent parser. */
 typedef struct {
-    Lexer *lexer; /**< Lexer that produces the tokens. */
+    Lexer *lexer;           /**< Lexer that produces the tokens. */
     const TokenArr *tokens; /**< Token stream being parsed. */
-    size_t tok_pos; /**< Index of the current token. */
-    size_t loop_depth; /**< Enclosing loops; 0 outside any loop. */
+    size_t tok_pos;         /**< Index of the current token. */
+    size_t loop_depth;      /**< Enclosing loops; 0 outside any loop. */
 
     /** Borrowed pointer to the AST's arena, set by AST_parse(). */
     Arena *a;
