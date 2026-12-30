@@ -47,6 +47,9 @@ static void error_at(Parser *p, const Token *t, const char *msg)
 }
 
 /*
+ * When a statement of declaration fail, synchronize goes back to where it
+ * started and skips the whole thing.
+ *
  * Skips the statement or declaration that starts at token 'start' and failed
  * to parse, so parsing can continue after it. It stops:
  *   - after a ';' outside braces
