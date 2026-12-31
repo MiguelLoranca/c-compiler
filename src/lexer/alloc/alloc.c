@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+// TODO: move to utils
+
 void *xmalloc(const size_t size)
 {
     void *ptr = malloc(size);
