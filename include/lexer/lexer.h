@@ -40,6 +40,10 @@
 
 #include "lexer/token_arr.h"
 
+#include <stdbool.h>
+#include <stdio.h>
+#include "lexer/str_buf/str_buf.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -50,7 +54,45 @@ extern "C" {
  * The fields of this structure are private to the library and can only be
  * accessed through the functions declared in this header.
  */
-typedef struct Lexer Lexer;
+typedef struct {
+    /**< File being lexed. Closed by Lexer_deinit(). */
+    FILE *file;
+
+    /**< Character being looked at. */
+    int cur;
+
+    /**< Character right after @c cur. */
+    int peek;
+
+    /**< Character right after @c peek. */
+    int peek2;
+
+    /**< Line where @c cur is, counting from 1. */
+    int cur_line;
+
+    /**< Column where @c cur is, counting from 1. A newline
+         is reported at column 0 of the line it ends. */
+    int cur_col;
+
+    /**< Line where the token being read started. */
+    int tok_start_line;
+
+    /**< Column where the token being read started. */
+    int tok_start_col;
+
+    /**< Text of the token being read. */
+    StrBuf cur_word;
+
+    /**< true if @c cur_word filled up and some characters
+         were dropped. */
+    bool overflow;
+
+    /**< Tokens produced so far. Owned by the Lexer. */
+    TokenArr *tokens;
+
+    /**< Amount of errors found in the lexing process. */
+    int err_count;
+} Lexer;
 
 /**
  * @brief Reads a file and splits its contents into tokens.
@@ -78,7 +120,7 @@ typedef struct Lexer Lexer;
  * @see Lexer_tokens()
  * @see Lexer_deinit()
  */
-Lexer *Lexer_lex(const char *path);
+bool Lexer_lex(Lexer *l, const char *path);
 
 /**
  * @brief Frees a Lexer and all of its tokens.
@@ -95,7 +137,7 @@ Lexer *Lexer_lex(const char *path);
  *
  * @param l Address of the Lexer pointer to free.
  */
-void Lexer_deinit(Lexer **l);
+void Lexer_deinit(Lexer *l);
 
 /**
  * @brief Provides read-only access to the tokens produced by Lexer_lex().

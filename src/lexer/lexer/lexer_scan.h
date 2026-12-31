@@ -11,6 +11,20 @@
 #include "lexer/lexer.h"
 
 /**
+ * @brief Moves the lexer one character forward.
+ *
+ * Shifts @c cur, @c peek and @c peek2, reads a new character into
+ * @c peek2 and updates the line and column of @c cur. When @c cur becomes a
+ * newline, the line counter increases and the column is set to 0, so the
+ * next character is at column 1.
+ *
+ * @pre @p l is not NULL and its file is open.
+ *
+ * @param l Lexer to advance.
+ */
+void lexer_advance(Lexer *l);
+
+/**
  * @brief Reads one token starting at the current character.
  *
  * Looks at @c l->cur to decide what kind of token starts there, consumes

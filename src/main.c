@@ -2,7 +2,6 @@
 #include "parser/ast.h"
 #include "utils/error_list.h"
 #include "lexer/lexer.h"
-#include "lexer/token_arr.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -13,10 +12,8 @@ int main(int argc, char **argv)
 {
     const char *src_path = resolve_path(argc, argv);
 
-    Lexer *l = Lexer_lex(src_path);
-    if (!l) {
-        return 1;
-    }
+    Lexer l;
+    Lexer_lex(&l, src_path);
 
     int status = EXIT_FAILURE;
 
@@ -24,7 +21,7 @@ int main(int argc, char **argv)
     ErrorList_init(&errors);
 
     Parser p;
-    if (Parser_init(&p, l, &errors) != 0) {
+    if (Parser_init(&p, &l, &errors) != 0) {
         goto cleanup;
     }
 

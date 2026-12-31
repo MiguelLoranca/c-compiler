@@ -1,5 +1,4 @@
-#include "alloc/alloc.h"
-#include "lexer_internal.h"
+#include "lexer/lexer.h"
 #include "lexer_scan.h"
 #include "str_buf/str_buf.h"
 #include "token/token_internal.h"
@@ -8,6 +7,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#define INIT_TOKEN_CAP 30
 
 void lexer_advance(Lexer *l)
 {
@@ -23,21 +24,20 @@ void lexer_advance(Lexer *l)
     }
 }
 
-static Lexer *_lexer_init(const char *path)
+static bool _lexer_init(Lexer *l, const char *path)
 {
-    Lexer *l = xmalloc(sizeof *l);
+    *l = (Lexer){0};
 
     l->file = fopen(path, "r");
     if (!l->file) {
-        free(l);
-        return NULL;
+        return false;
     }
 
     l->tokens = token_arr_init(INIT_TOKEN_CAP);
     if (!l->tokens) {
         fclose(l->file);
-        free(l);
-        return NULL;
+        l->file = NULL;
+        return false;
     }
 
     l->cur = fgetc(l->file);
@@ -48,48 +48,39 @@ static Lexer *_lexer_init(const char *path)
     l->cur_col = 1;
     l->tok_start_line = 1;
     l->tok_start_col = 1;
+    l->err_count = 0;
 
     l->overflow = false;
 
     strbuf_init(&l->cur_word);
 
-    return l;
+    return true;
 }
 
-void Lexer_deinit(Lexer **l)
+void Lexer_deinit(Lexer *l)
 {
-    if (!l || !*l) {
+    if (!l) {
         return;
     }
 
     TokenArrStatus status = TOKENARR_OK;
 
-    if ((*l)->tokens) {
-        if ((status = token_arr_deinit(&(*l)->tokens)) != TOKENARR_OK) {
+    if (l->tokens) {
+        if ((status = token_arr_deinit(&l->tokens)) != TOKENARR_OK) {
             fprintf(stderr, "Failed to deinitialize tokens, status: %d\n",
                     status);
         }
     }
 
-    if ((*l)->file) {
-        fclose((*l)->file);
+    if (l->file) {
+        fclose(l->file);
     }
-
-    free(*l);
-    *l = NULL;
 }
 
-Lexer *Lexer_lex(const char *path)
+bool Lexer_lex(Lexer *l, const char *path)
 {
-    Lexer *l = NULL;
-
-    if (!path) {
-        return l;
-    }
-
-    l = _lexer_init(path);
-    if (!l) {
-        return l;
+    if (!_lexer_init(l, path)) {
+        return false;
     }
 
     while (l->cur != EOF) {
@@ -104,11 +95,11 @@ Lexer *Lexer_lex(const char *path)
     token_init_type(&eof, TOK_EOF, &empty, l->cur_line, l->cur_col);
 
     if ((token_arr_append(l->tokens, &eof)) != TOKENARR_OK) {
-        Lexer_deinit(&l);
-        return NULL;
+        Lexer_deinit(l);
+        return false;
     }
 
-    return l;
+    return true;
 }
 
 const TokenArr *Lexer_tokens(const Lexer *l)

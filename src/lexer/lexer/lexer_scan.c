@@ -1,9 +1,7 @@
 #include "lexer_scan.h"
 
 #include "lexer/token.h"
-#include "lexer_internal.h"
 #include "str_buf/str_buf.h"
-#include "token/token_internal.h"
 #include "token_def/token_def.h"
 
 #include <stdio.h>
