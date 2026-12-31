@@ -36,7 +36,7 @@
  * @invariant cur_line >= 1 and cur_col >= 0
  */
 struct Lexer {
-    /**< File being lexed. Closed by lexer_deinit(). */
+    /**< File being lexed. Closed by Lexer_deinit(). */
     FILE *file;
 
     /**< Character being looked at. */

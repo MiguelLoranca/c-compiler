@@ -41,7 +41,7 @@ cleanup:
     ErrorList_print(&errors, src_path, stderr);
     AST_deinit(&ast);
     ErrorList_deinit(&errors);
-    lexer_deinit(&l);
+    Lexer_deinit(&l);
     return status;
 }
 

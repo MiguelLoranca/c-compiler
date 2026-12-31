@@ -56,7 +56,7 @@ static Lexer *_lexer_init(const char *path)
     return l;
 }
 
-void lexer_deinit(Lexer **l)
+void Lexer_deinit(Lexer **l)
 {
     if (!l || !*l) {
         return;
@@ -104,14 +104,14 @@ Lexer *Lexer_lex(const char *path)
     token_init_type(&eof, TOK_EOF, &empty, l->cur_line, l->cur_col);
 
     if ((token_arr_append(l->tokens, &eof)) != TOKENARR_OK) {
-        lexer_deinit(&l);
+        Lexer_deinit(&l);
         return NULL;
     }
 
     return l;
 }
 
-const TokenArr *lexer_tokens(const Lexer *l)
+const TokenArr *Lexer_tokens(const Lexer *l)
 {
     return l ? l->tokens : NULL;
 }

@@ -15,16 +15,16 @@
  *     return 1;               // file could not be opened or lexed
  * }
  *
- * const TokenArr *tokens = lexer_tokens(l);
+ * const TokenArr *tokens = Lexer_tokens(l);
  * // ... read the tokens (see lexer/token_arr.h) ...
  *
- * lexer_deinit(&l);           // frees everything and sets l to NULL
+ * Lexer_deinit(&l);           // frees everything and sets l to NULL
  * @endcode
  *
  * @par Ownership
  * The Lexer owns its token array. Callers must never free the array or its
  * tokens directly. Pointers into the array remain valid only until
- * lexer_deinit() is called; tokens copied by value (for example through
+ * Lexer_deinit() is called; tokens copied by value (for example through
  * token_arr_get()) remain valid afterwards.
  *
  * @par Error handling
@@ -64,7 +64,7 @@ typedef struct Lexer Lexer;
  *
  * @pre  @p path is a non-NULL, null-terminated string.
  * @post On success, the caller owns the returned Lexer and must release it
- *       with lexer_deinit().
+ *       with Lexer_deinit().
  *
  * @note On memory exhaustion the program is terminated instead of this
  *       function returning NULL. A NULL return therefore always indicates
@@ -75,8 +75,8 @@ typedef struct Lexer Lexer;
  * @return A heap-allocated Lexer, or NULL if the file cannot be opened or
  *         tokenization cannot complete.
  *
- * @see lexer_tokens()
- * @see lexer_deinit()
+ * @see Lexer_tokens()
+ * @see Lexer_deinit()
  */
 Lexer *Lexer_lex(const char *path);
 
@@ -89,26 +89,26 @@ Lexer *Lexer_lex(const char *path);
  *
  * @post The pointer referenced by @p l is set to NULL.
  *
- * @warning Every pointer obtained from lexer_tokens(), and every pointer
+ * @warning Every pointer obtained from Lexer_tokens(), and every pointer
  *          into the token array, is invalid after this call. Tokens copied
  *          by value (for example through token_arr_get()) remain valid.
  *
  * @param l Address of the Lexer pointer to free.
  */
-void lexer_deinit(Lexer **l);
+void Lexer_deinit(Lexer **l);
 
 /**
  * @brief Provides read-only access to the tokens produced by Lexer_lex().
  *
  * The returned array belongs to the Lexer. It must not be modified, freed,
- * or passed to token_arr_deinit(). It remains valid until lexer_deinit() is
+ * or passed to token_arr_deinit(). It remains valid until Lexer_deinit() is
  * called on @p l.
  *
  * @param l A Lexer returned by Lexer_lex(). May be NULL.
  *
  * @return Read-only pointer to the token array, or NULL if @p l is NULL.
  */
-const TokenArr *lexer_tokens(const Lexer *l);
+const TokenArr *Lexer_tokens(const Lexer *l);
 
 #ifdef __cplusplus
 }

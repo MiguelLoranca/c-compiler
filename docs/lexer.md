@@ -50,14 +50,14 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    const TokenArr *tokens = lexer_tokens(lexer);
+    const TokenArr *tokens = Lexer_tokens(lexer);
     for (size_t i = 0; i < token_arr_len(tokens); ++i) {
         const Token *token = &tokens->items[i];
         printf("%d:%d %s '%s'\n", token->line, token->col,
                token_type_to_str(token->type), token->lexeme);
     }
 
-    lexer_deinit(&lexer);
+    Lexer_deinit(&lexer);
     return 0;
 }
 ```
@@ -66,7 +66,7 @@ int main(int argc, char **argv) {
 token array and token definitions.
 
 The returned `TokenArr` is owned by the `Lexer`. Treat it as read-only and only
-use it until you call `lexer_deinit(&lexer)`, which releases the tokens and sets
+use it until you call `Lexer_deinit(&lexer)`, which releases the tokens and sets
 `lexer` to `NULL`.
 
 ## Documentation

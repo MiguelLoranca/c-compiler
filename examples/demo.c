@@ -22,13 +22,13 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
 
-    if ((status = token_arr_println(lexer_tokens(lexer))) != TOKENARR_OK) {
+    if ((status = token_arr_println(Lexer_tokens(lexer))) != TOKENARR_OK) {
         fprintf(stderr, "Failed to print tokens, status: %d\n", status);
-        lexer_deinit(&lexer);
+        Lexer_deinit(&lexer);
         return EXIT_FAILURE;
     }
 
-    lexer_deinit(&lexer);
+    Lexer_deinit(&lexer);
 
     return EXIT_SUCCESS;
 }

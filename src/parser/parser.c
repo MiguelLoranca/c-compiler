@@ -45,7 +45,7 @@ static const char *token_name(TokenType type)
 int Parser_init(Parser *p, Lexer *lexer, ErrorList *errors)
 {
     p->lexer = lexer;
-    p->tokens = lexer_tokens(lexer);
+    p->tokens = Lexer_tokens(lexer);
     p->tok_pos = 0;
 
     // The arena must be initialized by the AST

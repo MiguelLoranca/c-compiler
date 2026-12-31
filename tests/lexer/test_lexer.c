@@ -41,7 +41,7 @@ static Token _token_at(const Lexer *l, size_t idx)
     memset(&t, 0, sizeof t);
     t.type = TOK_INVALID;
 
-    if (token_arr_get(lexer_tokens(l), idx, &t) != TOKENARR_OK) {
+    if (token_arr_get(Lexer_tokens(l), idx, &t) != TOKENARR_OK) {
         t.type = TOK_INVALID;
         strcpy(t.lexeme, "<missing>");
     }
@@ -67,13 +67,13 @@ static void _check_types(const char *source, const TokenType *want, size_t n,
         return;
     }
 
-    size_t got = token_arr_len(lexer_tokens(l));
+    size_t got = token_arr_len(Lexer_tokens(l));
     if (got != n) {
         tests_failed++;
         fprintf(stderr,
                 "  [FAIL] %s:%d: \"%s\": got %zu tokens, expected %zu\n",
                 __FILE__, line, source, got, n);
-        lexer_deinit(&l);
+        Lexer_deinit(&l);
         return;
     }
 
@@ -86,13 +86,13 @@ static void _check_types(const char *source, const TokenType *want, size_t n,
                     "  [FAIL] %s:%d: \"%s\": token %zu is %s, expected %s\n",
                     __FILE__, line, source, i, token_type_to_str(t.type),
                     token_type_to_str(want[i]));
-            lexer_deinit(&l);
+            Lexer_deinit(&l);
             return;
         }
     }
 
     TEST_PASS(source);
-    lexer_deinit(&l);
+    Lexer_deinit(&l);
 }
 
 /* The final TOK_EOF is added automatically. Needs at least one type. */
@@ -113,11 +113,11 @@ static void test_api_edge_cases(void)
 {
     ASSERT_NULL(Lexer_lex(NULL));
     ASSERT_NULL(Lexer_lex("/this/path/does/not/exist.c"));
-    ASSERT_NULL(lexer_tokens(NULL));
+    ASSERT_NULL(Lexer_tokens(NULL));
 
     Lexer *l = NULL;
-    lexer_deinit(&l);
-    lexer_deinit(NULL);
+    Lexer_deinit(&l);
+    Lexer_deinit(NULL);
     ASSERT_NULL(l);
 }
 
@@ -126,7 +126,7 @@ static void test_deinit_nulls_the_pointer(void)
     Lexer *l = _lex_string("int x;");
     REQUIRE_NOT_NULL(l);
 
-    lexer_deinit(&l);
+    Lexer_deinit(&l);
     ASSERT_NULL(l);
 }
 
@@ -240,7 +240,7 @@ static void test_string_and_char_literals(void)
     Lexer *l = _lex_string("\"hello\"");
     REQUIRE_NOT_NULL(l);
     ASSERT_STR_EQ(_token_at(l, 0).lexeme, "hello");
-    lexer_deinit(&l);
+    Lexer_deinit(&l);
 }
 
 static void test_unterminated_literals(void)
@@ -265,7 +265,7 @@ static void test_lexemes(void)
     ASSERT_STR_EQ(_token_at(l, 3).lexeme, "10");
     ASSERT_STR_EQ(_token_at(l, 4).lexeme, ";");
 
-    lexer_deinit(&l);
+    Lexer_deinit(&l);
 }
 
 static void test_positions(void)
@@ -281,7 +281,7 @@ static void test_positions(void)
     ASSERT_EQ_INT(second.line, 2);
     ASSERT_EQ_INT(second.col, 3);
 
-    lexer_deinit(&l);
+    Lexer_deinit(&l);
 }
 
 static void test_overlong_token_is_invalid(void)
@@ -299,11 +299,11 @@ static void test_eof_is_always_last(void)
     Lexer *l = _lex_string("a b c");
     REQUIRE_NOT_NULL(l);
 
-    size_t len = token_arr_len(lexer_tokens(l));
+    size_t len = token_arr_len(Lexer_tokens(l));
     ASSERT_EQ_SIZE(len, 4);
     ASSERT_EQ_INT(_token_at(l, len - 1).type, TOK_EOF);
 
-    lexer_deinit(&l);
+    Lexer_deinit(&l);
 }
 
 int main(void)
