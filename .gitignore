@@ -1,5 +1,4 @@
 build/
-docs/
 *.o
 *.a
 *.d
