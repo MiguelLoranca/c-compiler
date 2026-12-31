@@ -104,11 +104,6 @@ typedef enum {
  * @invariant length <= capacity
  */
 typedef struct TokenArr {
-    /*
-     * TODO: have to make these fields
-     * private as i did in the Lexer strcut
-     * */
-
     /**
      * @brief Heap-allocated buffer with room for @c capacity tokens.
      *
@@ -304,6 +299,14 @@ static inline size_t token_arr_len(const TokenArr *ta)
     }
 
     return ta->length;
+}
+
+static inline const Token *token_arr_at(const TokenArr *token_arr, size_t index)
+{
+    if (!token_arr || index >= token_arr->length) {
+        return NULL;
+    }
+    return &token_arr->items[index];
 }
 
 #ifdef __cplusplus
