@@ -1,7 +1,0 @@
--xc
--std=c11
--Wall
--Wextra
--Ilexer/include
--Iinclude
--Isrc

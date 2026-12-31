@@ -1,7 +1,7 @@
 CC = gcc
 
-ROOT      := ..
-SRC_DIR   := $(ROOT)/src
+ROOT      := ../..
+SRC_DIR   := $(ROOT)/src/lexer
 BUILD_DIR := build
 
 CPPFLAGS := -I$(ROOT)/include -I$(SRC_DIR) -I. -MMD -MP
