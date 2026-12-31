@@ -178,7 +178,8 @@ static void dump(Buf *b, const ASTNode *n)
 /* Parses a string through the public API. NULL if it was rejected. */
 static AST *parse(const char *src)
 {
-    Lexer *l = Lexer_lex(INPUT_PATH);
+    Lexer l = (Lexer){ 0 };
+    Lexer_lex(&l, INPUT_PATH);
     FILE *f = fopen(INPUT_PATH, "w");
     if (!f) {
         perror(INPUT_PATH);
@@ -191,7 +192,7 @@ static AST *parse(const char *src)
     ErrorList_init(&e);
 
     Parser p;
-    if (Parser_init(&p, l, &e) != 0) {
+    if (Parser_init(&p, &l, &e) != 0) {
         return NULL;
     }
     AST *ast = AST_parse(&p);
