@@ -42,16 +42,10 @@ static const char *token_name(TokenType type)
     }
 }
 
-int Parser_init(Parser *p, const char *src_path, ErrorList *errors)
+int Parser_init(Parser *p, Lexer *lexer, ErrorList *errors)
 {
-    Lexer *l = lexer_lex(src_path);
-    if (!l) {
-        ErrorList_add(errors, 0, 0, "could not open or tokenize the file");
-        return 1;
-    }
-
-    p->lexer = l;
-    p->tokens = lexer_tokens(l);
+    p->lexer = lexer;
+    p->tokens = lexer_tokens(lexer);
     p->tok_pos = 0;
 
     // The arena must be initialized by the AST
@@ -69,7 +63,6 @@ void Parser_deinit(Parser *p)
         return;
     }
 
-    lexer_deinit(&p->lexer);
     p->tokens = NULL;
     p->tok_pos = 0;
     p->a = NULL;

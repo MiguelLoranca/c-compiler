@@ -36,7 +36,7 @@ typedef struct {
  * @param errors   List of errors to report parsing errors to.
  * @return 0 on success, nonzero on failure.
  */
-int Parser_init(Parser *p, const char *src_path, ErrorList *errors);
+int Parser_init(Parser *p, Lexer *l, ErrorList *errors);
 
 /**
  * @brief Releases the resources held by the parser.

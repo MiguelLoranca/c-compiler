@@ -12,13 +12,19 @@ static const char *resolve_path(const int argc, char **argv);
 int main(int argc, char **argv)
 {
     const char *src_path = resolve_path(argc, argv);
+
+    Lexer *l = lexer_lex(src_path);
+    if (!l) {
+        return 1;
+    }
+
     int status = EXIT_FAILURE;
 
     ErrorList errors;
     ErrorList_init(&errors);
 
     Parser p;
-    if (Parser_init(&p, src_path, &errors) != 0) {
+    if (Parser_init(&p, l, &errors) != 0) {
         goto cleanup;
     }
 
@@ -35,6 +41,7 @@ cleanup:
     ErrorList_print(&errors, src_path, stderr);
     AST_deinit(&ast);
     ErrorList_deinit(&errors);
+    lexer_deinit(&l);
     return status;
 }
 
