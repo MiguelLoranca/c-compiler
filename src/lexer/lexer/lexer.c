@@ -5,7 +5,6 @@
 
 #include <stdbool.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 #define INIT_TOKEN_CAP 30
@@ -26,7 +25,7 @@ void lexer_advance(Lexer *l)
 
 static bool _lexer_init(Lexer *l, const char *path)
 {
-    *l = (Lexer){0};
+    *l = (Lexer){ 0 };
 
     l->file = fopen(path, "r");
     if (!l->file) {
