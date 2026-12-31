@@ -1,10 +1,9 @@
-#include <lexer/lexer.h>
-
 #include "parser/parser.h"
 #include "parser/ast.h"
 #include "utils/error_list.h"
+#include "lexer/lexer.h"
+#include "lexer/token_arr.h"
 
-#include <lexer/token_arr.h>
 #include <stdio.h>
 #include <stdlib.h>
 
