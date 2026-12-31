@@ -79,7 +79,7 @@ void lexer_deinit(Lexer **l)
     *l = NULL;
 }
 
-Lexer *lexer_lex(const char *path)
+Lexer *Lexer_lex(const char *path)
 {
     Lexer *l = NULL;
 

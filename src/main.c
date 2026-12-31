@@ -13,7 +13,7 @@ int main(int argc, char **argv)
 {
     const char *src_path = resolve_path(argc, argv);
 
-    Lexer *l = lexer_lex(src_path);
+    Lexer *l = Lexer_lex(src_path);
     if (!l) {
         return 1;
     }

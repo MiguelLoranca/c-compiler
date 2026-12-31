@@ -44,7 +44,7 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    Lexer *lexer = lexer_lex(argv[1]);
+    Lexer *lexer = Lexer_lex(argv[1]);
     if (!lexer) {
         fprintf(stderr, "Could not open or tokenize %s\n", argv[1]);
         return 1;

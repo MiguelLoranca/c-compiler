@@ -10,7 +10,7 @@
  *
  * @par Typical usage
  * @code{.c}
- * Lexer *l = lexer_lex("main.src");
+ * Lexer *l = Lexer_lex("main.src");
  * if (l == NULL) {
  *     return 1;               // file could not be opened or lexed
  * }
@@ -29,7 +29,7 @@
  *
  * @par Error handling
  * - If the file cannot be opened, or lexing cannot complete,
- *   lexer_lex() returns NULL.
+ *   Lexer_lex() returns NULL.
  * - Malformed input does not cause a failure. It is reported in the token
  *   stream as one of the error tokens: TOK_INVALID, TOK_INVALID_NUMBER,
  *   TOK_INVALID_STR, TOK_INVALID_CHAR, TOK_INVALID_SUFFIX or
@@ -78,7 +78,7 @@ typedef struct Lexer Lexer;
  * @see lexer_tokens()
  * @see lexer_deinit()
  */
-Lexer *lexer_lex(const char *path);
+Lexer *Lexer_lex(const char *path);
 
 /**
  * @brief Frees a Lexer and all of its tokens.
@@ -98,13 +98,13 @@ Lexer *lexer_lex(const char *path);
 void lexer_deinit(Lexer **l);
 
 /**
- * @brief Provides read-only access to the tokens produced by lexer_lex().
+ * @brief Provides read-only access to the tokens produced by Lexer_lex().
  *
  * The returned array belongs to the Lexer. It must not be modified, freed,
  * or passed to token_arr_deinit(). It remains valid until lexer_deinit() is
  * called on @p l.
  *
- * @param l A Lexer returned by lexer_lex(). May be NULL.
+ * @param l A Lexer returned by Lexer_lex(). May be NULL.
  *
  * @return Read-only pointer to the token array, or NULL if @p l is NULL.
  */

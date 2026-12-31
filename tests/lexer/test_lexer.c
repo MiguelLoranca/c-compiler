@@ -28,7 +28,7 @@ static Lexer *_lex_string(const char *source)
 
     Lexer *l = NULL;
     if (written >= 0 && (size_t)written == len) {
-        l = lexer_lex(path);
+        l = Lexer_lex(path);
     }
 
     unlink(path);
@@ -111,8 +111,8 @@ static void _check_types(const char *source, const TokenType *want, size_t n,
 
 static void test_api_edge_cases(void)
 {
-    ASSERT_NULL(lexer_lex(NULL));
-    ASSERT_NULL(lexer_lex("/this/path/does/not/exist.c"));
+    ASSERT_NULL(Lexer_lex(NULL));
+    ASSERT_NULL(Lexer_lex("/this/path/does/not/exist.c"));
     ASSERT_NULL(lexer_tokens(NULL));
 
     Lexer *l = NULL;

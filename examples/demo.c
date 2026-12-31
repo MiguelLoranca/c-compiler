@@ -16,7 +16,7 @@ int main(int argc, char **argv)
 
     TokenArrStatus status = TOKENARR_OK;
 
-    Lexer *lexer = lexer_lex(path);
+    Lexer *lexer = Lexer_lex(path);
     if (!lexer) {
         fprintf(stderr, "Failed to tokenize: %s\n", path);
         return EXIT_FAILURE;
